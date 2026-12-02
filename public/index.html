@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -6,247 +5,390 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#090d18">
 <title>Random Chat PRO</title>
+<script src="/socket.io/socket.io.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;background:#090d18;color:white;
- font-family:Arial,sans-serif;min-height:100vh;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
 }
 header{
- padding:22px 18px;text-align:center;
- background:#10182a;border-bottom:1px solid #26344d;
+ padding:22px 12px;text-align:center;
+ font-size:23px;font-weight:900;
+ letter-spacing:2px;
+ background:#111827;
+ border-bottom:1px solid #27334b;
 }
-.logo{font-size:25px;font-weight:900;letter-spacing:1px}
-.logo span{color:#35c8ff}
-.subtitle{font-size:12px;color:#8795ae;margin-top:7px}
-main{max-width:520px;margin:auto;padding:18px}
-.card{
- background:#111a2c;border:1px solid #263653;
- border-radius:20px;padding:20px;margin-bottom:16px;
- box-shadow:0 10px 30px #0004;
+.logo{color:#8291ff}
+main{max-width:700px;margin:auto;padding:18px}
+.panel{
+ background:#151d2e;border:1px solid #293650;
+ border-radius:20px;padding:18px;margin-bottom:16px;
+ box-shadow:0 10px 35px #0004;
 }
-.avatar{
- width:90px;height:90px;border-radius:50%;
- margin:8px auto 15px;
- display:grid;place-items:center;font-size:42px;
- background:linear-gradient(135deg,#1769d2,#8b42d9);
- box-shadow:0 0 30px #268dff44;
-}
-h2{text-align:center;font-size:21px;margin:8px}
-.status{text-align:center;color:#9aabc5;font-size:14px;margin:12px}
+#home{text-align:center;padding:35px 18px}
+h2{font-size:25px}
+.subtitle{color:#9eacc5;line-height:1.6;font-size:14px}
 button{
- border:0;border-radius:13px;padding:15px;
- color:white;font-weight:bold;font-size:15px;
- cursor:pointer;transition:.2s;
+ border:0;border-radius:12px;padding:13px 17px;
+ font-size:14px;font-weight:bold;color:white;
+ background:linear-gradient(135deg,#6979ff,#4554d9);
+ margin:4px;cursor:pointer;
 }
 button:active{transform:scale(.96)}
-.primary{
- width:100%;background:linear-gradient(100deg,#1689ff,#7957f5);
+.danger{background:#c93b55}
+.secondary{background:#34425c}
+.videos{
+ display:grid;grid-template-columns:1fr 1fr;gap:10px;
 }
-.secondary{background:#25344e}
-.danger{background:#8d2d43}
-.actions{display:flex;gap:9px;margin-top:12px}
-.actions button{flex:1}
-.hidden{display:none!important}
+.video-box{
+ position:relative;background:#050914;
+ border:1px solid #293650;border-radius:14px;
+ overflow:hidden;min-height:160px;
+}
+video{width:100%;height:190px;object-fit:cover}
+.video-label{
+ position:absolute;bottom:8px;left:8px;
+ background:#000a;padding:7px 10px;
+ border-radius:8px;font-size:12px;
+}
+.controls{text-align:center;margin-top:14px}
+#status{
+ text-align:center;color:#a5b4fc;
+ padding:13px;font-size:14px;
+}
+#chat{display:none}
 #messages{
- height:330px;overflow-y:auto;padding:12px;
- background:#0b1220;border-radius:14px;
- display:flex;flex-direction:column;gap:10px;
+ height:140px;overflow-y:auto;
+ background:#080e1b;border-radius:12px;
+ padding:10px;margin-top:12px;
 }
-.msg{
- max-width:85%;padding:11px 14px;
- border-radius:14px;background:#253650;
- overflow-wrap:anywhere;font-size:14px;
-}
-.mine{align-self:flex-end;background:#1768b9}
-.theirs{align-self:flex-start}
-.time{font-size:10px;color:#b5c5dc;margin-top:5px}
-.inputrow{display:flex;gap:8px;margin-top:12px}
 input{
- min-width:0;flex:1;padding:14px;
- border:1px solid #314461;border-radius:12px;
- background:#0b1220;color:white;font-size:15px;
- outline:none;
+ width:68%;padding:13px;border-radius:10px;
+ border:1px solid #35435d;background:#202c42;
+ color:white;outline:none;
 }
-#send{background:#1679e8;padding:0 20px}
-.notice{
- color:#94a5bf;font-size:12px;line-height:1.6;
- text-align:center;margin:12px 4px;
+footer{
+ text-align:center;padding:30px 10px;
+ color:#aab5ca;font-size:13px;
+ border-top:1px solid #263149;
+ margin-top:25px;
 }
-.spinner{
- width:30px;height:30px;border:3px solid #314461;
- border-top-color:#39c6ff;border-radius:50%;
- animation:spin 1s linear infinite;margin:15px auto;
+.creator{
+ color:white;font-size:18px;font-weight:bold;
+ margin-top:6px;
 }
-@keyframes spin{to{transform:rotate(360deg)}}
-footer{text-align:center;color:#63748e;font-size:11px;padding:15px}
+.hidden{display:none}
+@media(max-width:420px){
+ video{height:145px}
+ .video-box{min-height:145px}
+ button{padding:12px}
+}
 </style>
 </head>
 
 <body>
+
 <header>
- <div class="logo">RANDOM CHAT <span>PRO</span></div>
- <div class="subtitle">MEET • CHAT • CONNECT</div>
+✦ <span class="logo">RANDOM CHAT</span> PRO
 </header>
 
 <main>
- <section id="home" class="card">
-  <div class="avatar">🌐</div>
-  <h2>Yangi insonlar bilan tanishing</h2>
-  <p class="status">Dunyo bo‘ylab tasodifiy suhbat</p>
-  <button class="primary" onclick="startChat()">⚡ RANDOM CHAT</button>
-  <p class="notice">Suhbat davomida shaxsiy ma'lumotlaringizni bermang. Noqulay suhbatni darhol tark eting.</p>
- </section>
 
- <section id="searching" class="card hidden">
-  <div class="spinner"></div>
-  <h2>Qidirilmoqda...</h2>
-  <p class="status">Sizga suhbatdosh izlayapmiz</p>
-  <button class="secondary" style="width:100%" onclick="cancelSearch()">Bekor qilish</button>
- </section>
+<section id="home" class="panel">
+ <div style="font-size:48px">🌐</div>
+ <h2>Random Video Chat</h2>
+ <p class="subtitle">
+ Tasodifiy suhbatdosh bilan video orqali muloqot qiling.
+ </p>
+ <button onclick="startChat()">📹 RANDOM CHAT</button>
+ <div id="status">Serverga ulanish kutilmoqda...</div>
+ <p class="subtitle">
+ Shaxsiy ma'lumotlaringizni begonalarga yubormang.
+ </p>
+</section>
 
- <section id="chat" class="card hidden">
-  <p class="status" id="chatStatus">🟢 Suhbatdosh topildi</p>
-  <div id="messages"></div>
-  <div class="inputrow">
-   <input id="message" maxlength="500" placeholder="Xabar yozing...">
-   <button id="send" onclick="sendMessage()">➤</button>
+<section id="chat" class="panel">
+
+ <div class="videos">
+  <div class="video-box">
+   <video id="localVideo" autoplay muted playsinline></video>
+   <div class="video-label">Siz</div>
   </div>
-  <div class="actions">
-   <button class="secondary" onclick="nextChat()">⏭ Keyingi</button>
-   <button class="danger" onclick="reportUser()">⚑ Report</button>
-  </div>
-  <button class="secondary" style="width:100%;margin-top:10px" onclick="leaveChat()">Suhbatni tugatish</button>
- </section>
 
- <div class="notice">
-  Random Chat PRO — begona foydalanuvchilarga telefon raqami, manzil, parol yoki boshqa maxfiy ma'lumotlarni yubormang.
+  <div class="video-box">
+   <video id="remoteVideo" autoplay playsinline></video>
+   <div class="video-label">Suhbatdosh</div>
+  </div>
  </div>
+
+ <div class="controls">
+  <button id="cameraBtn" onclick="toggleCamera()">📷 Kamera</button>
+  <button id="micBtn" onclick="toggleMic()">🎙 Mikrofon</button>
+  <button class="secondary" onclick="nextChat()">Keyingi</button>
+  <button class="danger" onclick="leaveChat()">Chiqish</button>
+ </div>
+
+ <div id="status">Suhbatdosh qidirilmoqda...</div>
+
+ <div id="messages"></div>
+
+ <div style="margin-top:12px">
+  <input id="message" maxlength="500" placeholder="Xabar yozing...">
+  <button onclick="sendMessage()">Yuborish</button>
+ </div>
+
+ <div class="controls">
+  <button class="danger" onclick="reportUser()">⚑ Shikoyat qilish</button>
+ </div>
+
+</section>
 </main>
 
-<footer>RANDOM CHAT PRO © 2026</footer>
+<footer>
+ <div style="color:#a5b4fc;font-weight:bold">CREATED BY</div>
+ <div class="creator">Ganijonov Shaxzod</div>
+ <div style="margin-top:8px;font-size:11px">
+ © 2026 Random Chat PRO. All rights reserved.
+ </div>
+</footer>
 
-<script src="/socket.io/socket.io.js"></script>
 <script>
-let socket;
-let connected=false;
-let inChat=false;
+const socket=io();
 
-const $ = id => document.getElementById(id);
+let stream=null;
+let pc=null;
+let cameraOn=true;
+let micOn=true;
+let isInitiator=false;
+let pendingCandidates=[];
 
-function show(id){
- ["home","searching","chat"].forEach(x=>$(x).classList.add("hidden"));
- $(id).classList.remove("hidden");
+const statusEl=document.getElementById("status");
+const localVideo=document.getElementById("localVideo");
+const remoteVideo=document.getElementById("remoteVideo");
+
+const config={
+ iceServers:[
+  {urls:"stun:stun.l.google.com:19302"}
+ ]
+};
+
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){
+  throw new Error("Kamera uchun HTTPS va mos brauzer kerak.");
+ }
+
+ stream=await navigator.mediaDevices.getUserMedia({
+  video:true,
+  audio:true
+ });
+
+ localVideo.srcObject=stream;
 }
 
-function connect(){
- if(socket && socket.connected)return;
- socket=io();
+async function startChat(){
+ document.getElementById("home").style.display="none";
+ document.getElementById("chat").style.display="block";
 
- socket.on("connect",()=>{
-  connected=true;
- });
+ statusEl.textContent="Kamera ruxsati so‘ralmoqda...";
 
- socket.on("disconnect",()=>{
-  connected=false;
-  inChat=false;
-  show("home");
-  alert("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");
- });
-
- socket.on("searching",()=>{
-  inChat=false;
-  show("searching");
- });
-
- socket.on("matched",()=>{
-  inChat=true;
-  show("chat");
-  $("chatStatus").textContent="🟢 Suhbatdosh topildi";
-  $("messages").innerHTML="";
- });
-
- socket.on("chat-message",data=>{
-  if(!inChat)return;
-  addMessage(data.text,false,data.time);
- });
-
- socket.on("partner-left",()=>{
-  inChat=false;
-  show("home");
-  alert("Suhbatdosh suhbatni tugatdi.");
- });
-
- socket.on("message-error",message=>{
-  alert(message);
- });
-
- socket.on("report-received",()=>{
-  alert("Shikoyatingiz serverga yuborildi.");
- });
-}
-
-function startChat(){
- show("searching");
- connect();
- if(socket.connected)socket.emit("random-join");
- else socket.once("connect",()=>socket.emit("random-join"));
-}
-
-function cancelSearch(){
- if(socket && socket.connected)socket.emit("leave-chat");
- show("home");
-}
-
-function nextChat(){
- if(!socket || !socket.connected)return;
- $("messages").innerHTML="";
- socket.emit("next");
- show("searching");
-}
-
-function leaveChat(){
- if(socket && socket.connected)socket.emit("leave-chat");
- inChat=false;
- show("home");
-}
-
-function reportUser(){
- if(!inChat)return;
- if(confirm("Bu foydalanuvchi haqida shikoyat yuborilsinmi?")){
-  socket.emit("report");
-  inChat=false;
-  show("home");
+ try{
+  await startCamera();
+  socket.emit("random-join");
+ }catch(error){
+  statusEl.textContent="Kamera yoki mikrofon ruxsati berilmadi: "+error.message;
  }
 }
 
-function addMessage(text,mine,time){
- const div=document.createElement("div");
- div.className="msg "+(mine?"mine":"theirs");
- const content=document.createElement("div");
- content.textContent=text;
- const t=document.createElement("div");
- t.className="time";
- t.textContent=new Date(time||Date.now()).toLocaleTimeString();
- div.append(content,t);
- $("messages").appendChild(div);
- $("messages").scrollTop=$("messages").scrollHeight;
+function createPeer(){
+ if(pc)pc.close();
+
+ pc=new RTCPeerConnection(config);
+
+ if(stream){
+  stream.getTracks().forEach(track=>{
+   pc.addTrack(track,stream);
+  });
+ }
+
+ pc.ontrack=event=>{
+  remoteVideo.srcObject=event.streams[0];
+  statusEl.textContent="Video suhbat ulandi!";
+ };
+
+ pc.onicecandidate=event=>{
+  if(event.candidate){
+   socket.emit("video-signal",{
+    candidate:event.candidate
+   });
+  }
+ };
+
+ pc.onconnectionstatechange=()=>{
+  if(pc && pc.connectionState==="failed"){
+   statusEl.textContent="Ulanish amalga oshmadi. Qayta urinib ko‘ring.";
+  }
+ };
+}
+
+async function makeOffer(){
+ if(!pc)return;
+
+ const offer=await pc.createOffer();
+ await pc.setLocalDescription(offer);
+
+ socket.emit("video-signal",{
+  description:pc.localDescription
+ });
+}
+
+socket.on("searching",()=>{
+ statusEl.textContent="Suhbatdosh qidirilmoqda...";
+});
+
+socket.on("matched",async()=>{
+ statusEl.textContent="Suhbatdosh topildi. Video ulanmoqda...";
+
+ isInitiator=socket.id < (socket.id || "");
+ createPeer();
+
+ // Vaqtinchalik signal kelishuvini serverda
+ // keyingi bosqichda mukammallashtiramiz.
+ if(isInitiator){
+  await makeOffer();
+ }
+});
+
+socket.on("video-signal",async data=>{
+ try{
+  if(!pc)createPeer();
+
+  if(data.description){
+   await pc.setRemoteDescription(data.description);
+
+   if(data.description.type==="offer"){
+    const answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    socket.emit("video-signal",{
+     description:pc.localDescription
+    });
+   }
+  }
+
+  if(data.candidate){
+   if(pc.remoteDescription){
+    await pc.addIceCandidate(data.candidate);
+   }else{
+    pendingCandidates.push(data.candidate);
+   }
+  }
+
+  if(pc.remoteDescription){
+   for(const candidate of pendingCandidates){
+    await pc.addIceCandidate(candidate);
+   }
+   pendingCandidates=[];
+  }
+ }catch(error){
+  statusEl.textContent="Video ulanishida xatolik yuz berdi.";
+ }
+});
+
+socket.on("partner-left",()=>{
+ remoteVideo.srcObject=null;
+
+ if(pc){
+  pc.close();
+  pc=null;
+ }
+
+ statusEl.textContent="Suhbatdosh chiqib ketdi.";
+});
+
+function toggleCamera(){
+ if(!stream)return;
+
+ cameraOn=!cameraOn;
+
+ stream.getVideoTracks().forEach(track=>{
+  track.enabled=cameraOn;
+ });
+
+ document.getElementById("cameraBtn").textContent=
+ cameraOn?"📷 Kamera":"📷 Kamera o‘chiq";
+}
+
+function toggleMic(){
+ if(!stream)return;
+
+ micOn=!micOn;
+
+ stream.getAudioTracks().forEach(track=>{
+  track.enabled=micOn;
+ });
+
+ document.getElementById("micBtn").textContent=
+ micOn?"🎙 Mikrofon":"🔇 Mikrofon o‘chiq";
+}
+
+function nextChat(){
+ remoteVideo.srcObject=null;
+
+ if(pc){
+  pc.close();
+  pc=null;
+ }
+
+ socket.emit("next");
+}
+
+function leaveChat(){
+ socket.emit("leave-chat");
+
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
+ }
+
+ if(pc){
+  pc.close();
+  pc=null;
+ }
+
+ localVideo.srcObject=null;
+ remoteVideo.srcObject=null;
+
+ document.getElementById("chat").style.display="none";
+ document.getElementById("home").style.display="block";
+
+ statusEl.textContent="Suhbat tugatildi.";
 }
 
 function sendMessage(){
- const input=$("message");
- const text=input.value.trim();
- if(!text || !inChat || !socket || !socket.connected)return;
- addMessage(text,true,Date.now());
- socket.emit("chat-message",text);
+ const input=document.getElementById("message");
+ const value=input.value.trim();
+
+ if(!value)return;
+
+ const item=document.createElement("p");
+ item.textContent="Siz: "+value;
+
+ document.getElementById("messages").appendChild(item);
  input.value="";
- input.focus();
 }
 
-$("message").addEventListener("keydown",e=>{
- if(e.key==="Enter")sendMessage();
+function reportUser(){
+ socket.emit("report");
+ statusEl.textContent="Shikoyat yuborildi.";
+}
+
+socket.on("report-received",()=>{
+ statusEl.textContent="Shikoyatingiz qabul qilindi.";
 });
 </script>
+
 </body>
 </html>
