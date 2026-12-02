@@ -1,144 +1,99 @@
-
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-
 const io = new Server(server, {
-  cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
-  }
+  cors: { origin: "*" }
 });
 
 const PORT = process.env.PORT || 3000;
 
-let waitingUsers = [];
-const activeChats = new Map();
-const lastMessages = new Map();
-
 app.use(express.static("public"));
 
 app.get("/health", (req, res) => {
-  res.json({
-    status: "online",
-    app: "Random Chat PRO"
-  });
+  res.json({ status: "online", app: "Random Chat PRO" });
 });
 
-function removeFromWaiting(id) {
-  waitingUsers = waitingUsers.filter(user => user !== id);
+const waitingUsers = [];
+const partners = new Map();
+
+function removeWaiting(id) {
+  const index = waitingUsers.indexOf(id);
+  if (index !== -1) waitingUsers.splice(index, 1);
 }
 
-function endChat(id, notify = true) {
-  const partner = activeChats.get(id);
-
+function endChat(id) {
+  const partner = partners.get(id);
   if (!partner) return;
 
-  activeChats.delete(id);
-  activeChats.delete(partner);
+  partners.delete(id);
+  partners.delete(partner);
 
-  lastMessages.delete(id);
-  lastMessages.delete(partner);
-
-  if (notify && io.sockets.sockets.has(partner)) {
-    io.to(partner).emit("partner-left");
-  }
-}
-
-function findPartner(socket) {
-  removeFromWaiting(socket.id);
-
-  if (activeChats.has(socket.id)) {
-    endChat(socket.id);
-  }
-
-  while (waitingUsers.length > 0) {
-    const partnerId = waitingUsers.shift();
-
-    if (
-      partnerId !== socket.id &&
-      io.sockets.sockets.has(partnerId) &&
-      !activeChats.has(partnerId)
-    ) {
-      activeChats.set(socket.id, partnerId);
-      activeChats.set(partnerId, socket.id);
-
-      socket.emit("matched");
-      io.to(partnerId).emit("matched");
-
-      return;
-    }
-  }
-
-  waitingUsers.push(socket.id);
-  socket.emit("searching");
+  io.to(partner).emit("partner-left");
 }
 
 io.on("connection", socket => {
-  console.log("Ulandi:", socket.id);
-
   socket.on("random-join", () => {
-    findPartner(socket);
-  });
-
-  socket.on("next", () => {
-    removeFromWaiting(socket.id);
+    removeWaiting(socket.id);
     endChat(socket.id);
-    findPartner(socket);
-  });
 
-  socket.on("chat-message", message => {
-    const partner = activeChats.get(socket.id);
+    let partner = null;
 
-    if (!partner || typeof message !== "string") return;
+    while (waitingUsers.length) {
+      const candidate = waitingUsers.shift();
+      if (io.sockets.sockets.has(candidate)) {
+        partner = candidate;
+        break;
+      }
+    }
 
-    const clean = message.trim().slice(0, 500);
-
-    if (!clean) return;
-
-    const now = Date.now();
-    const previous = lastMessages.get(socket.id) || 0;
-
-    if (now - previous < 700) {
-      socket.emit("message-error", "Juda tez yozdingiz.");
+    if (!partner) {
+      waitingUsers.push(socket.id);
+      socket.emit("searching");
       return;
     }
 
-    lastMessages.set(socket.id, now);
+    partners.set(socket.id, partner);
+    partners.set(partner, socket.id);
 
-    io.to(partner).emit("chat-message", {
-      text: clean,
-      time: now
-    });
+    socket.emit("matched");
+    io.to(partner).emit("matched");
   });
 
-  socket.on("report", () => {
-    const partner = activeChats.get(socket.id);
+  // WebRTC signal almashinuvi
+  socket.on("video-signal", data => {
+    const partner = partners.get(socket.id);
+    if (!partner || !data) return;
 
-    console.log("Shikoyat yuborildi:", socket.id);
+    io.to(partner).emit("video-signal", data);
+  });
 
-    if (partner) {
-      socket.emit("report-received");
-      endChat(socket.id);
-    }
+  socket.on("next", () => {
+    removeWaiting(socket.id);
+    endChat(socket.id);
+    socket.emit("searching");
+    waitingUsers.push(socket.id);
   });
 
   socket.on("leave-chat", () => {
-    removeFromWaiting(socket.id);
+    removeWaiting(socket.id);
     endChat(socket.id);
   });
 
-  socket.on("disconnect", () => {
-    removeFromWaiting(socket.id);
+  socket.on("report", () => {
+    removeWaiting(socket.id);
     endChat(socket.id);
-    console.log("Uzildi:", socket.id);
+    socket.emit("report-received");
+  });
+
+  socket.on("disconnect", () => {
+    removeWaiting(socket.id);
+    endChat(socket.id);
   });
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log("Random Chat PRO server ishlayapti!");
-  console.log("Port:", PORT);
+  console.log("Random Chat PRO server online:", PORT);
 });
