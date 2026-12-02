@@ -1,0 +1,252 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d18">
+<title>Random Chat PRO</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090d18;color:white;
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+header{
+ padding:22px 18px;text-align:center;
+ background:#10182a;border-bottom:1px solid #26344d;
+}
+.logo{font-size:25px;font-weight:900;letter-spacing:1px}
+.logo span{color:#35c8ff}
+.subtitle{font-size:12px;color:#8795ae;margin-top:7px}
+main{max-width:520px;margin:auto;padding:18px}
+.card{
+ background:#111a2c;border:1px solid #263653;
+ border-radius:20px;padding:20px;margin-bottom:16px;
+ box-shadow:0 10px 30px #0004;
+}
+.avatar{
+ width:90px;height:90px;border-radius:50%;
+ margin:8px auto 15px;
+ display:grid;place-items:center;font-size:42px;
+ background:linear-gradient(135deg,#1769d2,#8b42d9);
+ box-shadow:0 0 30px #268dff44;
+}
+h2{text-align:center;font-size:21px;margin:8px}
+.status{text-align:center;color:#9aabc5;font-size:14px;margin:12px}
+button{
+ border:0;border-radius:13px;padding:15px;
+ color:white;font-weight:bold;font-size:15px;
+ cursor:pointer;transition:.2s;
+}
+button:active{transform:scale(.96)}
+.primary{
+ width:100%;background:linear-gradient(100deg,#1689ff,#7957f5);
+}
+.secondary{background:#25344e}
+.danger{background:#8d2d43}
+.actions{display:flex;gap:9px;margin-top:12px}
+.actions button{flex:1}
+.hidden{display:none!important}
+#messages{
+ height:330px;overflow-y:auto;padding:12px;
+ background:#0b1220;border-radius:14px;
+ display:flex;flex-direction:column;gap:10px;
+}
+.msg{
+ max-width:85%;padding:11px 14px;
+ border-radius:14px;background:#253650;
+ overflow-wrap:anywhere;font-size:14px;
+}
+.mine{align-self:flex-end;background:#1768b9}
+.theirs{align-self:flex-start}
+.time{font-size:10px;color:#b5c5dc;margin-top:5px}
+.inputrow{display:flex;gap:8px;margin-top:12px}
+input{
+ min-width:0;flex:1;padding:14px;
+ border:1px solid #314461;border-radius:12px;
+ background:#0b1220;color:white;font-size:15px;
+ outline:none;
+}
+#send{background:#1679e8;padding:0 20px}
+.notice{
+ color:#94a5bf;font-size:12px;line-height:1.6;
+ text-align:center;margin:12px 4px;
+}
+.spinner{
+ width:30px;height:30px;border:3px solid #314461;
+ border-top-color:#39c6ff;border-radius:50%;
+ animation:spin 1s linear infinite;margin:15px auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+footer{text-align:center;color:#63748e;font-size:11px;padding:15px}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">RANDOM CHAT <span>PRO</span></div>
+ <div class="subtitle">MEET • CHAT • CONNECT</div>
+</header>
+
+<main>
+ <section id="home" class="card">
+  <div class="avatar">🌐</div>
+  <h2>Yangi insonlar bilan tanishing</h2>
+  <p class="status">Dunyo bo‘ylab tasodifiy suhbat</p>
+  <button class="primary" onclick="startChat()">⚡ RANDOM CHAT</button>
+  <p class="notice">Suhbat davomida shaxsiy ma'lumotlaringizni bermang. Noqulay suhbatni darhol tark eting.</p>
+ </section>
+
+ <section id="searching" class="card hidden">
+  <div class="spinner"></div>
+  <h2>Qidirilmoqda...</h2>
+  <p class="status">Sizga suhbatdosh izlayapmiz</p>
+  <button class="secondary" style="width:100%" onclick="cancelSearch()">Bekor qilish</button>
+ </section>
+
+ <section id="chat" class="card hidden">
+  <p class="status" id="chatStatus">🟢 Suhbatdosh topildi</p>
+  <div id="messages"></div>
+  <div class="inputrow">
+   <input id="message" maxlength="500" placeholder="Xabar yozing...">
+   <button id="send" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="actions">
+   <button class="secondary" onclick="nextChat()">⏭ Keyingi</button>
+   <button class="danger" onclick="reportUser()">⚑ Report</button>
+  </div>
+  <button class="secondary" style="width:100%;margin-top:10px" onclick="leaveChat()">Suhbatni tugatish</button>
+ </section>
+
+ <div class="notice">
+  Random Chat PRO — begona foydalanuvchilarga telefon raqami, manzil, parol yoki boshqa maxfiy ma'lumotlarni yubormang.
+ </div>
+</main>
+
+<footer>RANDOM CHAT PRO © 2026</footer>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+let socket;
+let connected=false;
+let inChat=false;
+
+const $ = id => document.getElementById(id);
+
+function show(id){
+ ["home","searching","chat"].forEach(x=>$(x).classList.add("hidden"));
+ $(id).classList.remove("hidden");
+}
+
+function connect(){
+ if(socket && socket.connected)return;
+ socket=io();
+
+ socket.on("connect",()=>{
+  connected=true;
+ });
+
+ socket.on("disconnect",()=>{
+  connected=false;
+  inChat=false;
+  show("home");
+  alert("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");
+ });
+
+ socket.on("searching",()=>{
+  inChat=false;
+  show("searching");
+ });
+
+ socket.on("matched",()=>{
+  inChat=true;
+  show("chat");
+  $("chatStatus").textContent="🟢 Suhbatdosh topildi";
+  $("messages").innerHTML="";
+ });
+
+ socket.on("chat-message",data=>{
+  if(!inChat)return;
+  addMessage(data.text,false,data.time);
+ });
+
+ socket.on("partner-left",()=>{
+  inChat=false;
+  show("home");
+  alert("Suhbatdosh suhbatni tugatdi.");
+ });
+
+ socket.on("message-error",message=>{
+  alert(message);
+ });
+
+ socket.on("report-received",()=>{
+  alert("Shikoyatingiz serverga yuborildi.");
+ });
+}
+
+function startChat(){
+ show("searching");
+ connect();
+ if(socket.connected)socket.emit("random-join");
+ else socket.once("connect",()=>socket.emit("random-join"));
+}
+
+function cancelSearch(){
+ if(socket && socket.connected)socket.emit("leave-chat");
+ show("home");
+}
+
+function nextChat(){
+ if(!socket || !socket.connected)return;
+ $("messages").innerHTML="";
+ socket.emit("next");
+ show("searching");
+}
+
+function leaveChat(){
+ if(socket && socket.connected)socket.emit("leave-chat");
+ inChat=false;
+ show("home");
+}
+
+function reportUser(){
+ if(!inChat)return;
+ if(confirm("Bu foydalanuvchi haqida shikoyat yuborilsinmi?")){
+  socket.emit("report");
+  inChat=false;
+  show("home");
+ }
+}
+
+function addMessage(text,mine,time){
+ const div=document.createElement("div");
+ div.className="msg "+(mine?"mine":"theirs");
+ const content=document.createElement("div");
+ content.textContent=text;
+ const t=document.createElement("div");
+ t.className="time";
+ t.textContent=new Date(time||Date.now()).toLocaleTimeString();
+ div.append(content,t);
+ $("messages").appendChild(div);
+ $("messages").scrollTop=$("messages").scrollHeight;
+}
+
+function sendMessage(){
+ const input=$("message");
+ const text=input.value.trim();
+ if(!text || !inChat || !socket || !socket.connected)return;
+ addMessage(text,true,Date.now());
+ socket.emit("chat-message",text);
+ input.value="";
+ input.focus();
+}
+
+$("message").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
