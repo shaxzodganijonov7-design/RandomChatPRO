@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
 <title>Random Chat PRO</title>
 <script src="/socket.io/socket.io.js"></script>
@@ -12,28 +13,26 @@
 body{
  margin:0;background:#090d18;color:white;
  font-family:Arial,sans-serif;
- min-height:100vh;
 }
 header{
- padding:22px 12px;text-align:center;
+ text-align:center;padding:22px;
+ background:#111827;
+ border-bottom:1px solid #293650;
  font-size:23px;font-weight:900;
  letter-spacing:2px;
- background:#111827;
- border-bottom:1px solid #27334b;
 }
 .logo{color:#8291ff}
 main{max-width:700px;margin:auto;padding:18px}
 .panel{
  background:#151d2e;border:1px solid #293650;
  border-radius:20px;padding:18px;margin-bottom:16px;
- box-shadow:0 10px 35px #0004;
 }
 #home{text-align:center;padding:35px 18px}
 h2{font-size:25px}
-.subtitle{color:#9eacc5;line-height:1.6;font-size:14px}
+.subtitle{color:#aab5ca;font-size:14px;line-height:1.6}
 button{
- border:0;border-radius:12px;padding:13px 17px;
- font-size:14px;font-weight:bold;color:white;
+ border:0;border-radius:12px;padding:13px 16px;
+ font-weight:bold;color:white;
  background:linear-gradient(135deg,#6979ff,#4554d9);
  margin:4px;cursor:pointer;
 }
@@ -46,7 +45,7 @@ button:active{transform:scale(.96)}
 .video-box{
  position:relative;background:#050914;
  border:1px solid #293650;border-radius:14px;
- overflow:hidden;min-height:160px;
+ overflow:hidden;min-height:150px;
 }
 video{width:100%;height:190px;object-fit:cover}
 .video-label{
@@ -61,14 +60,14 @@ video{width:100%;height:190px;object-fit:cover}
 }
 #chat{display:none}
 #messages{
- height:140px;overflow-y:auto;
+ height:150px;overflow-y:auto;
  background:#080e1b;border-radius:12px;
  padding:10px;margin-top:12px;
 }
 input{
- width:68%;padding:13px;border-radius:10px;
- border:1px solid #35435d;background:#202c42;
- color:white;outline:none;
+ width:67%;padding:13px;border-radius:10px;
+ border:1px solid #35435d;
+ background:#202c42;color:white;
 }
 footer{
  text-align:center;padding:30px 10px;
@@ -80,11 +79,11 @@ footer{
  color:white;font-size:18px;font-weight:bold;
  margin-top:6px;
 }
-.hidden{display:none}
+#acceptBtn{display:none}
 @media(max-width:420px){
  video{height:145px}
  .video-box{min-height:145px}
- button{padding:12px}
+ button{padding:11px}
 }
 </style>
 </head>
@@ -106,7 +105,8 @@ footer{
  <button onclick="startChat()">📹 RANDOM CHAT</button>
  <div id="status">Serverga ulanish kutilmoqda...</div>
  <p class="subtitle">
- Shaxsiy ma'lumotlaringizni begonalarga yubormang.
+ Begonalarga telefon raqamingiz, manzilingiz yoki
+ boshqa shaxsiy ma'lumotlaringizni bermang.
  </p>
 </section>
 
@@ -124,14 +124,24 @@ footer{
   </div>
  </div>
 
+ <div id="status">Suhbatdosh qidirilmoqda...</div>
+
  <div class="controls">
-  <button id="cameraBtn" onclick="toggleCamera()">📷 Kamera</button>
-  <button id="micBtn" onclick="toggleMic()">🎙 Mikrofon</button>
+  <button id="acceptBtn" onclick="acceptVideo()">
+   Video suhbatni qabul qilish
+  </button>
+ </div>
+
+ <div class="controls">
+  <button id="cameraBtn" onclick="toggleCamera()" disabled>
+   📷 Kamera
+  </button>
+  <button id="micBtn" onclick="toggleMic()" disabled>
+   🎙 Mikrofon
+  </button>
   <button class="secondary" onclick="nextChat()">Keyingi</button>
   <button class="danger" onclick="leaveChat()">Chiqish</button>
  </div>
-
- <div id="status">Suhbatdosh qidirilmoqda...</div>
 
  <div id="messages"></div>
 
@@ -141,7 +151,8 @@ footer{
  </div>
 
  <div class="controls">
-  <button class="danger" onclick="reportUser()">⚑ Shikoyat qilish</button>
+  <button class="danger" onclick="reportUser()">⚑ Shikoyat</button>
+  <button class="danger" onclick="blockUser()">Bloklash</button>
  </div>
 
 </section>
@@ -160,14 +171,16 @@ const socket=io();
 
 let stream=null;
 let pc=null;
+let isInitiator=false;
 let cameraOn=true;
 let micOn=true;
-let isInitiator=false;
+let setupPromise=null;
 let pendingCandidates=[];
 
 const statusEl=document.getElementById("status");
 const localVideo=document.getElementById("localVideo");
 const remoteVideo=document.getElementById("remoteVideo");
+const acceptBtn=document.getElementById("acceptBtn");
 
 const config={
  iceServers:[
@@ -175,95 +188,141 @@ const config={
  ]
 };
 
-async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia){
-  throw new Error("Kamera uchun HTTPS va mos brauzer kerak.");
+function showStatus(text){
+ statusEl.textContent=text;
+}
+
+function resetPeer(){
+ if(pc){
+  pc.ontrack=null;
+  pc.onicecandidate=null;
+  pc.close();
+  pc=null;
  }
 
- stream=await navigator.mediaDevices.getUserMedia({
-  video:true,
-  audio:true
- });
+ pendingCandidates=[];
+ remoteVideo.srcObject=null;
+}
 
- localVideo.srcObject=stream;
+function stopMedia(){
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
+ }
+
+ localVideo.srcObject=null;
+ cameraOn=true;
+ micOn=true;
+
+ document.getElementById("cameraBtn").disabled=true;
+ document.getElementById("micBtn").disabled=true;
+ document.getElementById("cameraBtn").textContent="📷 Kamera";
+ document.getElementById("micBtn").textContent="🎙 Mikrofon";
+}
+
+async function setupVideo(){
+ if(setupPromise)return setupPromise;
+
+ setupPromise=(async()=>{
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:true,
+   audio:true
+  });
+
+  localVideo.srcObject=stream;
+
+  pc=new RTCPeerConnection(config);
+
+  stream.getTracks().forEach(track=>{
+   pc.addTrack(track,stream);
+  });
+
+  pc.ontrack=event=>{
+   remoteVideo.srcObject=event.streams[0];
+   showStatus("Video suhbat ulandi!");
+  };
+
+  pc.onicecandidate=event=>{
+   if(event.candidate){
+    socket.emit("video-signal",{
+     candidate:event.candidate
+    });
+   }
+  };
+
+  pc.onconnectionstatechange=()=>{
+   if(pc && pc.connectionState==="failed"){
+    showStatus("Video ulanmagan. Tarmoqni tekshiring.");
+   }
+  };
+
+  document.getElementById("cameraBtn").disabled=false;
+  document.getElementById("micBtn").disabled=false;
+ })();
+
+ return setupPromise;
 }
 
 async function startChat(){
  document.getElementById("home").style.display="none";
  document.getElementById("chat").style.display="block";
 
- statusEl.textContent="Kamera ruxsati so‘ralmoqda...";
-
- try{
-  await startCamera();
-  socket.emit("random-join");
- }catch(error){
-  statusEl.textContent="Kamera yoki mikrofon ruxsati berilmadi: "+error.message;
- }
+ showStatus("Suhbatdosh qidirilmoqda...");
+ socket.emit("random-join");
 }
 
-function createPeer(){
- if(pc)pc.close();
-
- pc=new RTCPeerConnection(config);
-
- if(stream){
-  stream.getTracks().forEach(track=>{
-   pc.addTrack(track,stream);
-  });
- }
-
- pc.ontrack=event=>{
-  remoteVideo.srcObject=event.streams[0];
-  statusEl.textContent="Video suhbat ulandi!";
- };
-
- pc.onicecandidate=event=>{
-  if(event.candidate){
-   socket.emit("video-signal",{
-    candidate:event.candidate
-   });
-  }
- };
-
- pc.onconnectionstatechange=()=>{
-  if(pc && pc.connectionState==="failed"){
-   statusEl.textContent="Ulanish amalga oshmadi. Qayta urinib ko‘ring.";
-  }
- };
-}
-
-async function makeOffer(){
- if(!pc)return;
-
- const offer=await pc.createOffer();
- await pc.setLocalDescription(offer);
-
- socket.emit("video-signal",{
-  description:pc.localDescription
- });
-}
-
-socket.on("searching",()=>{
- statusEl.textContent="Suhbatdosh qidirilmoqda...";
+socket.on("connect",()=>{
+ showStatus("Serverga ulandi.");
 });
 
-socket.on("matched",async()=>{
- statusEl.textContent="Suhbatdosh topildi. Video ulanmoqda...";
+socket.on("connect_error",()=>{
+ showStatus("Serverga ulanishda xatolik.");
+});
 
- isInitiator=socket.id < (socket.id || "");
- createPeer();
+socket.on("searching",()=>{
+ acceptBtn.style.display="none";
+ showStatus("Suhbatdosh qidirilmoqda...");
+});
 
- // Vaqtinchalik signal kelishuvini serverda
- // keyingi bosqichda mukammallashtiramiz.
- if(isInitiator){
-  await makeOffer();
+socket.on("matched",data=>{
+ isInitiator=!!data.initiator;
+ acceptBtn.style.display="inline-block";
+ showStatus("Suhbatdosh topildi. Video suhbatga rozilik bering.");
+});
+
+function acceptVideo(){
+ acceptBtn.disabled=true;
+ showStatus("Ikkinchi foydalanuvchining roziligi kutilmoqda...");
+ socket.emit("video-accept");
+}
+
+socket.on("waiting-consent",()=>{
+ showStatus("Suhbatdoshning roziligi kutilmoqda...");
+});
+
+socket.on("video-ready",async()=>{
+ acceptBtn.style.display="none";
+ showStatus("Kamera va mikrofon ruxsati so‘ralmoqda...");
+
+ try{
+  await setupVideo();
+
+  if(isInitiator){
+   const offer=await pc.createOffer();
+   await pc.setLocalDescription(offer);
+
+   socket.emit("video-signal",{
+    description:pc.localDescription
+   });
+  }
+ }catch(error){
+  showStatus("Kamera ruxsati berilmadi yoki qurilmada mavjud emas.");
  }
 });
 
 socket.on("video-signal",async data=>{
  try{
-  if(!pc)createPeer();
+  await setupVideo();
 
   if(data.description){
    await pc.setRemoteDescription(data.description);
@@ -293,26 +352,23 @@ socket.on("video-signal",async data=>{
    pendingCandidates=[];
   }
  }catch(error){
-  statusEl.textContent="Video ulanishida xatolik yuz berdi.";
+  showStatus("Video signalida xatolik yuz berdi.");
  }
 });
 
 socket.on("partner-left",()=>{
- remoteVideo.srcObject=null;
-
- if(pc){
-  pc.close();
-  pc=null;
- }
-
- statusEl.textContent="Suhbatdosh chiqib ketdi.";
+ resetPeer();
+ stopMedia();
+ setupPromise=null;
+ acceptBtn.style.display="none";
+ acceptBtn.disabled=false;
+ showStatus("Suhbatdosh chiqib ketdi.");
 });
 
 function toggleCamera(){
  if(!stream)return;
 
  cameraOn=!cameraOn;
-
  stream.getVideoTracks().forEach(track=>{
   track.enabled=cameraOn;
  });
@@ -325,7 +381,6 @@ function toggleMic(){
  if(!stream)return;
 
  micOn=!micOn;
-
  stream.getAudioTracks().forEach(track=>{
   track.enabled=micOn;
  });
@@ -335,36 +390,28 @@ function toggleMic(){
 }
 
 function nextChat(){
- remoteVideo.srcObject=null;
-
- if(pc){
-  pc.close();
-  pc=null;
- }
-
+ resetPeer();
+ stopMedia();
+ setupPromise=null;
+ acceptBtn.style.display="none";
+ acceptBtn.disabled=false;
+ showStatus("Yangi suhbatdosh qidirilmoqda...");
  socket.emit("next");
 }
 
 function leaveChat(){
  socket.emit("leave-chat");
 
- if(stream){
-  stream.getTracks().forEach(track=>track.stop());
-  stream=null;
- }
-
- if(pc){
-  pc.close();
-  pc=null;
- }
-
- localVideo.srcObject=null;
- remoteVideo.srcObject=null;
+ resetPeer();
+ stopMedia();
+ setupPromise=null;
 
  document.getElementById("chat").style.display="none";
  document.getElementById("home").style.display="block";
+ acceptBtn.style.display="none";
+ acceptBtn.disabled=false;
 
- statusEl.textContent="Suhbat tugatildi.";
+ showStatus("Suhbat tugatildi.");
 }
 
 function sendMessage(){
@@ -373,20 +420,37 @@ function sendMessage(){
 
  if(!value)return;
 
+ socket.emit("chat-message",value);
+
  const item=document.createElement("p");
  item.textContent="Siz: "+value;
-
  document.getElementById("messages").appendChild(item);
+
  input.value="";
 }
 
+socket.on("chat-message",data=>{
+ const item=document.createElement("p");
+ item.textContent="Suhbatdosh: "+data.text;
+ document.getElementById("messages").appendChild(item);
+});
+
 function reportUser(){
  socket.emit("report");
- statusEl.textContent="Shikoyat yuborildi.";
+ showStatus("Shikoyat yuborildi.");
+}
+
+function blockUser(){
+ socket.emit("block-user");
+ showStatus("Joriy suhbat tugatildi.");
 }
 
 socket.on("report-received",()=>{
- statusEl.textContent="Shikoyatingiz qabul qilindi.";
+ showStatus("Shikoyat qayd etildi.");
+});
+
+socket.on("user-blocked",()=>{
+ showStatus("Suhbat tugatildi.");
 });
 </script>
 
