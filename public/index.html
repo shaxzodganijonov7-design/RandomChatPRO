@@ -4,207 +4,102 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d18">
-
 <title>Random Chat PRO</title>
+
 <script src="/socket.io/socket.io.js"></script>
 
 <style>
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+  margin:0;background:#090d18;color:#fff;
+  font-family:Arial,sans-serif;min-height:100vh
 }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #090d18;
-  color: white;
-  font-family: Arial, sans-serif;
+header{
+  padding:22px;text-align:center;background:#111827;
+  border-bottom:1px solid #293650;font-size:22px;
+  font-weight:900;letter-spacing:2px
 }
-
-header {
-  padding: 23px 10px;
-  text-align: center;
-  background: #111827;
-  border-bottom: 1px solid #293650;
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 2px;
+.logo{color:#8291ff}
+main{max-width:720px;margin:auto;padding:18px}
+.panel{
+  background:#151d2e;border:1px solid #293650;
+  border-radius:20px;padding:18px;margin-bottom:16px;
+  box-shadow:0 10px 35px #0005
 }
-
-.logo {
-  color: #8291ff;
+#home{text-align:center;padding:35px 18px}
+.globe{font-size:52px}
+h2{font-size:25px}
+.subtitle{
+  color:#aab5ca;font-size:14px;line-height:1.6
 }
-
-main {
-  max-width: 720px;
-  margin: auto;
-  padding: 18px;
+.videos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.video-box{
+  position:relative;background:#050914;
+  border:1px solid #293650;border-radius:15px;
+  overflow:hidden;min-height:160px
 }
-
-.panel {
-  background: #151d2e;
-  border: 1px solid #293650;
-  border-radius: 20px;
-  padding: 18px;
-  margin-bottom: 16px;
-  box-shadow: 0 10px 35px #0005;
+video{
+  display:block;width:100%;height:210px;
+  object-fit:cover
 }
-
-#home {
-  text-align: center;
-  padding: 40px 18px;
+.video-label{
+  position:absolute;bottom:9px;left:9px;
+  background:#000b;padding:7px 11px;
+  border-radius:8px;font-size:12px
 }
-
-.globe {
-  font-size: 55px;
+#status{
+  text-align:center;color:#a5b4fc;
+  padding:18px 5px;font-size:14px
 }
-
-h2 {
-  font-size: 25px;
+.controls{
+  display:flex;justify-content:center;
+  flex-wrap:wrap;gap:9px;margin-top:15px
 }
-
-.subtitle {
-  color: #aab5ca;
-  font-size: 14px;
-  line-height: 1.6;
+button{
+  border:0;border-radius:13px;padding:15px 22px;
+  color:white;font-size:14px;font-weight:bold;
+  cursor:pointer;transition:.2s
 }
-
-.videos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+button:active{transform:scale(.95)}
+.start{background:linear-gradient(135deg,#6979ff,#4554d9)}
+.next{background:linear-gradient(135deg,#2688df,#1760ae)}
+.stop{background:linear-gradient(135deg,#e64b63,#ad263e)}
+button:disabled{opacity:.45}
+#chat{display:none}
+.small-action{
+  display:block;margin:16px auto 0;padding:7px;
+  background:transparent;color:#aab5ca;
+  font-size:12px;text-decoration:underline
 }
-
-.video-box {
-  position: relative;
-  background: #050914;
-  border: 1px solid #293650;
-  border-radius: 15px;
-  overflow: hidden;
-  min-height: 160px;
+footer{
+  text-align:center;padding:30px 10px;
+  border-top:1px solid #263149;margin-top:25px;
+  color:#aab5ca;font-size:13px
 }
-
-video {
-  display: block;
-  width: 100%;
-  height: 210px;
-  object-fit: cover;
-}
-
-.video-label {
-  position: absolute;
-  bottom: 9px;
-  left: 9px;
-  background: #000b;
-  padding: 7px 11px;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-#status {
-  text-align: center;
-  color: #a5b4fc;
-  padding: 18px 5px;
-  font-size: 14px;
-}
-
-.controls {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 15px;
-}
-
-button {
-  border: 0;
-  border-radius: 13px;
-  padding: 15px 22px;
-  color: white;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: .2s;
-}
-
-button:active {
-  transform: scale(.95);
-}
-
-.start {
-  background: linear-gradient(135deg,#6979ff,#4554d9);
-  box-shadow: 0 5px 20px #5868ff44;
-}
-
-.next {
-  background: linear-gradient(135deg,#2688df,#1760ae);
-}
-
-.stop {
-  background: linear-gradient(135deg,#e64b63,#ad263e);
-}
-
-button:disabled {
-  opacity: .45;
-}
-
-#chat {
-  display: none;
-}
-
-footer {
-  text-align: center;
-  padding: 30px 10px;
-  border-top: 1px solid #263149;
-  margin-top: 25px;
-  color: #aab5ca;
-  font-size: 13px;
-}
-
-.creator {
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-  margin-top: 7px;
-}
-
-@media(max-width:420px) {
-  video {
-    height: 155px;
-  }
-
-  .video-box {
-    min-height: 155px;
-  }
-
-  button {
-    padding: 14px 17px;
-  }
+.creator{color:white;font-size:18px;font-weight:bold;margin-top:7px}
+@media(max-width:420px){
+  video{height:155px}
+  .video-box{min-height:155px}
+  button{padding:14px 17px}
 }
 </style>
 </head>
 
 <body>
 
-<header>
-  ✦ <span class="logo">RANDOM CHAT</span> PRO
-</header>
+<header>✦ <span class="logo">RANDOM CHAT</span> PRO</header>
 
 <main>
 
 <section id="home" class="panel">
-
   <div class="globe">🌐</div>
-
   <h2>Random Video Chat</h2>
-
   <p class="subtitle">
-    Dunyoning turli joylaridagi foydalanuvchilar bilan
-    tasodifiy video suhbat.
+    Tasodifiy video suhbat platformasi.
   </p>
 
   <div class="controls">
-    <button class="start" onclick="startChat()">
+    <button class="start" id="startBtn" onclick="startChat()">
       ▶ BOSHLASH
     </button>
   </div>
@@ -214,63 +109,46 @@ footer {
   </div>
 
   <p class="subtitle">
-    Shaxsiy ma'lumotlaringizni, telefon raqamingizni
-    yoki manzilingizni begonalarga bermang.
+    Boshlashdan oldin kamerangiz va mikrofoningiz
+    yoqilishini unutmang. Begonalarga shaxsiy
+    ma'lumotlaringizni bermang.
   </p>
-
 </section>
 
 <section id="chat" class="panel">
-
   <div class="videos">
-
     <div class="video-box">
-      <video id="localVideo"
-        autoplay muted playsinline></video>
+      <video id="localVideo" autoplay muted playsinline></video>
       <div class="video-label">Siz</div>
     </div>
-
     <div class="video-box">
-      <video id="remoteVideo"
-        autoplay playsinline></video>
+      <video id="remoteVideo" autoplay playsinline></video>
       <div class="video-label">Suhbatdosh</div>
     </div>
-
   </div>
 
-  <div id="status">
-    Suhbatdosh qidirilmoqda...
-  </div>
+  <div id="status">Suhbatdosh qidirilmoqda...</div>
 
   <div class="controls">
-
-    <button class="next" id="nextBtn"
-      onclick="nextChat()" disabled>
+    <button class="next" id="nextBtn" onclick="nextChat()" disabled>
       ⏭ KEYINGI
     </button>
-
     <button class="stop" onclick="stopChat()">
       ■ TO‘XTATISH
     </button>
-
   </div>
 
+  <button class="small-action" onclick="reportUser()">
+    Suhbatdosh haqida shikoyat qilish
+  </button>
 </section>
 
 </main>
 
 <footer>
-  <div style="color:#a5b4fc;font-weight:bold">
-    CREATED BY
-  </div>
-
-  <div class="creator">
-    Ganijonov Shaxzod
-  </div>
-
-  <div style="margin-top:9px;font-size:11px">
-    © 2026 Random Chat PRO
-  </div>
+  <div style="color:#a5b4fc;font-weight:bold">CREATED BY</div>
+  <div class="creator">Ganijonov Shaxzod</div>
+  <div style="margin-top:9px;font-size:11px">© 2026 Random Chat PRO</div>
 </footer>
 
 <script>
@@ -278,42 +156,41 @@ const socket = io();
 
 const home = document.getElementById("home");
 const chat = document.getElementById("chat");
-
 const statusEl = document.getElementById("status");
 const homeStatus = document.getElementById("homeStatus");
-
 const localVideo = document.getElementById("localVideo");
 const remoteVideo = document.getElementById("remoteVideo");
 const nextBtn = document.getElementById("nextBtn");
+const startBtn = document.getElementById("startBtn");
 
 let stream = null;
 let pc = null;
-let initiator = false;
 let active = false;
+let iceServers = [
+  { urls: "stun:stun.l.google.com:19302" }
+];
 let pendingCandidates = [];
+let makingOffer = false;
 
-const rtcConfig = {
-  iceServers: [
-    {
-      urls: "stun:stun.l.google.com:19302"
-    }
-  ]
-};
-
-function status(text) {
-  statusEl.textContent = text;
+function setStatus(message) {
+  statusEl.textContent = message;
 }
 
-function resetPeer() {
-  if (pc) {
-    pc.ontrack = null;
-    pc.onicecandidate = null;
-    pc.close();
-    pc = null;
+async function loadIceServers() {
+  const response = await fetch("/ice-servers", {
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("ICE server ma'lumotlari olinmadi");
   }
 
-  pendingCandidates = [];
-  remoteVideo.srcObject = null;
+  const data = await response.json();
+
+  if (Array.isArray(data.iceServers) &&
+      data.iceServers.length) {
+    iceServers = data.iceServers;
+  }
 }
 
 async function startMedia() {
@@ -321,7 +198,7 @@ async function startMedia() {
 
   if (!navigator.mediaDevices ||
       !navigator.mediaDevices.getUserMedia) {
-    throw new Error("Kamera uchun HTTPS talab qilinadi.");
+    throw new Error("HTTPS yoki kamera ruxsati talab qilinadi");
   }
 
   stream = await navigator.mediaDevices.getUserMedia({
@@ -332,28 +209,38 @@ async function startMedia() {
   localVideo.srcObject = stream;
 }
 
-function stopMedia() {
-  if (stream) {
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
+function resetPeer() {
+  if (pc) {
+    pc.ontrack = null;
+    pc.onicecandidate = null;
+    pc.onconnectionstatechange = null;
+    pc.close();
+    pc = null;
   }
 
-  localVideo.srcObject = null;
+  pendingCandidates = [];
+  makingOffer = false;
   remoteVideo.srcObject = null;
 }
 
 function createPeer() {
   resetPeer();
 
-  pc = new RTCPeerConnection(rtcConfig);
+  pc = new RTCPeerConnection({
+    iceServers,
+    iceTransportPolicy: "all"
+  });
 
   stream.getTracks().forEach(track => {
     pc.addTrack(track, stream);
   });
 
   pc.ontrack = event => {
-    remoteVideo.srcObject = event.streams[0];
-    status("Video suhbat boshlandi!");
+    if (event.streams && event.streams[0]) {
+      remoteVideo.srcObject = event.streams[0];
+      remoteVideo.play().catch(() => {});
+      setStatus("Video suhbat ulandi!");
+    }
   };
 
   pc.onicecandidate = event => {
@@ -367,43 +254,65 @@ function createPeer() {
   pc.onconnectionstatechange = () => {
     if (!pc) return;
 
-    if (pc.connectionState === "connected") {
-      status("Video suhbat ulandi!");
-    }
+    const state = pc.connectionState;
 
-    if (pc.connectionState === "failed") {
-      status("Ulanish amalga oshmadi. Keyinroq urinib ko‘ring.");
+    if (state === "connected") {
+      setStatus("Video suhbat ulandi!");
+    } else if (state === "connecting") {
+      setStatus("Video ulanmoqda...");
+    } else if (state === "failed") {
+      setStatus("Video ulanmadi. Keyinroq qayta urinib ko‘ring.");
+    } else if (state === "disconnected") {
+      setStatus("Aloqa vaqtincha uzildi...");
     }
   };
+}
+
+async function flushCandidates() {
+  if (!pc || !pc.remoteDescription) return;
+
+  const items = pendingCandidates;
+  pendingCandidates = [];
+
+  for (const candidate of items) {
+    try {
+      await pc.addIceCandidate(candidate);
+    } catch (error) {
+      console.error("ICE candidate error:", error);
+    }
+  }
 }
 
 async function startChat() {
   if (active) return;
 
   if (!socket.connected) {
-    homeStatus.textContent = "Serverga ulanilmoqda...";
+    homeStatus.textContent = "Serverga ulanilmagan. Qayta urinib ko‘ring.";
     return;
   }
 
-  homeStatus.textContent = "Kamera ruxsati so‘ralmoqda...";
+  startBtn.disabled = true;
+  homeStatus.textContent = "Kamera va mikrofon yoqilmoqda...";
 
   try {
     await startMedia();
+    await loadIceServers();
 
     active = true;
-
     home.style.display = "none";
     chat.style.display = "block";
-
     nextBtn.disabled = false;
 
-    status("Suhbatdosh qidirilmoqda...");
-
+    setStatus("Suhbatdosh qidirilmoqda...");
     socket.emit("random-join");
 
   } catch (error) {
+    console.error(error);
     homeStatus.textContent =
-      "Kamera yoki mikrofon ruxsati berilmadi.";
+      "Kamera yoki server xatosi. Ruxsatlarni tekshiring.";
+    stopMedia();
+  } finally {
+    startBtn.disabled = false;
   }
 }
 
@@ -416,43 +325,48 @@ socket.on("connect_error", () => {
 });
 
 socket.on("searching", () => {
-  status("Suhbatdosh qidirilmoqda...");
+  if (active) setStatus("Suhbatdosh qidirilmoqda...");
 });
 
 socket.on("matched", async data => {
-  initiator = !!data.initiator;
+  if (!active) return;
 
-  status("Suhbatdosh topildi. Video ulanmoqda...");
+  setStatus("Suhbatdosh topildi. Video ulanmoqda...");
 
   try {
     createPeer();
 
-    if (initiator) {
-      const offer = await pc.createOffer();
+    if (data.initiator) {
+      makingOffer = true;
 
+      const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
       socket.emit("video-signal", {
         description: pc.localDescription
       });
+
+      makingOffer = false;
     }
   } catch (error) {
-    status("Video ulanishida xatolik.");
+    console.error(error);
+    setStatus("Video ulanishida xatolik.");
+    makingOffer = false;
   }
 });
 
 socket.on("video-signal", async data => {
+  if (!active || !data) return;
+
   try {
-    if (!pc) {
-      createPeer();
-    }
+    if (!pc) createPeer();
 
     if (data.description) {
       await pc.setRemoteDescription(data.description);
+      await flushCandidates();
 
       if (data.description.type === "offer") {
         const answer = await pc.createAnswer();
-
         await pc.setLocalDescription(answer);
 
         socket.emit("video-signal", {
@@ -468,52 +382,56 @@ socket.on("video-signal", async data => {
         pendingCandidates.push(data.candidate);
       }
     }
-
-    if (pc.remoteDescription) {
-      for (const candidate of pendingCandidates) {
-        await pc.addIceCandidate(candidate);
-      }
-
-      pendingCandidates = [];
-    }
-
   } catch (error) {
-    status("Video signalida xatolik yuz berdi.");
+    console.error("Signal error:", error);
+    setStatus("Video signal xatosi. Keyinroq urinib ko‘ring.");
   }
 });
 
 socket.on("partner-next", () => {
-  resetPeer();
+  if (!active) return;
 
-  if (active) {
-    status("Yangi suhbatdosh qidirilmoqda...");
-    socket.emit("random-join");
-  }
+  resetPeer();
+  setStatus("Yangi suhbatdosh qidirilmoqda...");
+  socket.emit("random-join");
 });
 
 socket.on("partner-left", () => {
   resetPeer();
 
   if (active) {
-    status("Suhbatdosh suhbatni tark etdi.");
+    setStatus("Suhbatdosh suhbatni tark etdi.");
   }
 });
 
 function nextChat() {
   if (!active) return;
 
+  nextBtn.disabled = true;
   resetPeer();
 
-  status("Keyingi suhbatdosh qidirilmoqda...");
-
+  setStatus("Keyingi suhbatdosh qidirilmoqda...");
   socket.emit("next");
+
+  setTimeout(() => {
+    if (active) nextBtn.disabled = false;
+  }, 1200);
+}
+
+function stopMedia() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  localVideo.srcObject = null;
+  remoteVideo.srcObject = null;
 }
 
 function stopChat() {
   if (!active) return;
 
   active = false;
-
   socket.emit("leave-chat");
 
   resetPeer();
@@ -521,16 +439,37 @@ function stopChat() {
 
   chat.style.display = "none";
   home.style.display = "block";
-
   nextBtn.disabled = true;
-
   homeStatus.textContent = "Suhbat to‘xtatildi.";
 }
 
-socket.on("disconnect", () => {
-  if (active) {
+function reportUser() {
+  if (!active) return;
+
+  const confirmed = confirm(
+    "Bu suhbatdosh haqida shikoyat yuborilsinmi?"
+  );
+
+  if (confirmed) {
+    socket.emit("report");
     resetPeer();
-    status("Server bilan aloqa uzildi.");
+    stopMedia();
+    active = false;
+    chat.style.display = "none";
+    home.style.display = "block";
+    homeStatus.textContent = "Shikoyat yuborildi.";
+  }
+}
+
+socket.on("report-received", () => {
+  homeStatus.textContent = "Shikoyat qabul qilindi.";
+});
+
+socket.on("disconnect", () => {
+  resetPeer();
+
+  if (active) {
+    setStatus("Server bilan aloqa uzildi. Qayta ulanmoqda...");
   }
 });
 
